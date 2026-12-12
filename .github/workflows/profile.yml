@@ -1,0 +1,73 @@
+name: Refresh Night City profile
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/profile.yml"
+      - "scripts/telemetry.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-assets
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install initial profile package if present
+        run: |
+          if [ -f profile-bundle.zip ]; then
+            python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          with zipfile.ZipFile("profile-bundle.zip") as archive:
+              for name in archive.namelist():
+                  path = Path(name)
+                  if path.is_absolute() or ".." in path.parts or name.startswith(".github/"):
+                      raise ValueError("Unexpected archive path: " + name)
+              archive.extractall(".")
+          Path("profile-bundle.zip").unlink()
+          PY
+          fi
+      - name: Generate accurate telemetry
+        id: telemetry
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/telemetry.py
+      - name: Generate contribution snake
+        id: snake
+        continue-on-error: true
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: yashikasan
+          outputs: |
+            assets/snake.svg?palette=github-dark&color_snake=%23FCEE0A&color_dots=%23161B22,%231E462C,%2339FF14,%237FFFD4,%23FF0080
+      - name: Commit refreshed assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md MAINTENANCE.md assets scripts
+          git add -u
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh profile telemetry and contribution snake"
+            git pull --rebase origin main
+            git push
+          fi
+      - name: Report partial failures
+        if: steps.telemetry.outcome == 'failure' || steps.snake.outcome == 'failure'
+        run: |
+          echo "An upstream request failed. Last successful assets were retained; inspect the failed step."
+          exit 1
