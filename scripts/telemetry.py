@@ -71,7 +71,7 @@ def main():
         x=26+i*234
         body+=txt(x,91,value,34,COLORS[i])+txt(x,125,label,12)
     body+=txt(26,162,'Public repositories / stars on owned non-forks / GitHub contribution calendar',12,'#8B949E')
-    cards['stats.svg']=card('SYSTEM TELEMETRY / GITHUB',body)
+    cards['stats.svg']=card('GITHUB STATISTICS',body)
     total=sum(languages.values())
     top=languages.most_common(5)
     rest=total-sum(v for _,v in top)
@@ -84,9 +84,9 @@ def main():
         cx=26+(i%3)*306;cy=106+(i//3)*34
         body+=txt(cx,cy,f'{name}  {value/max(1,total):.1%}',14,COLORS[i])
     body+=txt(26,176,'Language bytes across public non-fork repositories; includes shaders and assets.',12,'#8B949E')
-    cards['languages.svg']=card('CYBERWARE / LANGUAGE DISTRIBUTION',body,200)
+    cards['languages.svg']=card('PROGRAMMING LANGUAGES',body,200)
     body=txt(26,92,str(current)+' DAYS',36,COLORS[0])+txt(26,126,'CURRENT STREAK',12)+txt(350,92,str(longest)+' DAYS',36,COLORS[1])+txt(350,126,'LONGEST IN FETCHED YEAR',12)+txt(26,163,'GitHub dates / today may still be in progress / not an all-time streak record',12,'#8B949E')
-    cards['streak.svg']=card('SYSTEM CONTINUITY / CONTRIBUTION STREAK',body)
+    cards['streak.svg']=card('CONTRIBUTION STREAK',body)
     window=days[-90:];maximum=max([d['contributionCount'] for d in window] or [1]) or 1
     body=f'<path d="M26 166H934" stroke="#30404A"/>'
     for i,d in enumerate(window):
@@ -94,7 +94,7 @@ def main():
         body+=f'<rect x="{x:.2f}" y="{166-h:.2f}" width="6" height="{max(1,h):.2f}" rx="1" fill="{COLORS[0] if value==maximum else COLORS[1]}" opacity="{1 if value else .16}"><title>{d["date"]}: {value} contributions</title></rect>'
     if window:body+=txt(26,194,window[0]['date'],12,'#8B949E')+txt(830,194,window[-1]['date'],12,'#8B949E')
     body+=txt(26,222,f'LAST 90 DAYS / {sum(d["contributionCount"] for d in window)} contributions / daily peak: {maximum}',12,'#7FFFD4')
-    cards['activity.svg']=card('ACTIVITY LOG / DAILY SIGNAL',body,244)
+    cards['activity.svg']=card('CONTRIBUTION ACTIVITY',body,244)
     OUT.mkdir(exist_ok=True)
     # Build all cards before replacing any previous successful snapshot.
     for name,content in cards.items():
